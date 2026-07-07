@@ -3,7 +3,6 @@ from pathlib import Path
 from backend.services.image_generation_service import (
     generate_fashion_model,
 )
-from backend.services.storage_service import save_image
 
 
 class FashionGenerator:
@@ -22,9 +21,8 @@ class FashionGenerator:
         """
         Complete generation workflow.
 
-        1. Generate AI model
-        2. Save image
-        3. Return saved image path
+        Generates the image and returns
+        the saved image path.
         """
 
         generated_image = generate_fashion_model(
@@ -32,10 +30,4 @@ class FashionGenerator:
             prompt=prompt,
         )
 
-        saved_image = save_image(
-            image=generated_image,
-            output_dir=output_dir,
-            filename=filename,
-        )
-
-        return saved_image
+        return generated_image

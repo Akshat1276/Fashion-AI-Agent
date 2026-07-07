@@ -1,0 +1,6 @@
+fashion ai agent 
+
+variations of image
+captions
+hashtags
+approve- retry option with a slightly diff prompt 

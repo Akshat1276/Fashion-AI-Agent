@@ -40,7 +40,10 @@ class InstagramService:
         }
 
         response = requests.post(endpoint, data=payload)
-        response.raise_for_status()
+        if not response.ok:
+            print(response.status_code)
+            print(response.text)
+            response.raise_for_status()
 
         return response.json()["id"]
 

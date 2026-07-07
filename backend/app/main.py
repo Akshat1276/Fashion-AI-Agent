@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from backend.agents.fashion_generator import FashionGenerator
 from backend.services.instagram_service import InstagramService
+from backend.services.cloudinary_service import upload_image
 
 app = FastAPI(
     title="Fashion AI Agent",
@@ -64,8 +65,8 @@ async def generate(file: UploadFile = File(...)):
     return JSONResponse(
         {
             "status": "success",
-            "filename": unique_name,
-            "image_url": f"/images/{unique_name}",
+            "filename": generated_image.name,
+            "image_url": f"http://127.0.0.1:8000/images/{generated_image.name}",
         }
     )
 
@@ -90,9 +91,7 @@ async def get_generated_image(filename: str):
 @app.post("/approve")
 async def approve(request: ApproveRequest):
     """
-    Approve a generated image.
-    Instagram publishing will be connected after
-    adding public image hosting.
+    Approves a generated image and publishes it to Instagram.
     """
 
     image_path = GENERATED_DIR / request.filename
@@ -103,15 +102,18 @@ async def approve(request: ApproveRequest):
             detail="Image not found.",
         )
 
-    # TODO:
-    # Upload image to Cloudinary (or another public host)
-    # public_url = upload_to_cloudinary(image_path)
-    # instagram.post_image(public_url)
+    # Upload to Cloudinary
+    public_url = upload_image(str(image_path))
+
+    # Publish to Instagram
+    instagram_response = instagram.post_image(public_url)
 
     return JSONResponse(
         {
-            "status": "approved",
+            "status": "success",
+            "message": "Image successfully posted to Instagram.",
             "filename": request.filename,
-            "message": "Image approved. Ready for Instagram publishing.",
+            "image_url": public_url,
+            "instagram_response": instagram_response,
         }
     )
