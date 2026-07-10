@@ -1,8 +1,10 @@
+import io
 import os
 
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
+from PIL import Image
 
 load_dotenv()
 
@@ -15,9 +17,31 @@ cloudinary.config(
 
 def upload_image(image_path: str) -> str:
     """
-    Uploads an image to Cloudinary and returns its public HTTPS URL.
+    Compresses the image and uploads it to Cloudinary.
+    Returns the public HTTPS URL.
     """
 
-    result = cloudinary.uploader.upload(image_path)
+    image = Image.open(image_path)
+
+    # Convert RGBA/PNG images to RGB for JPEG
+    if image.mode in ("RGBA", "P"):
+        image = image.convert("RGB")
+
+    buffer = io.BytesIO()
+
+    image.save(
+        buffer,
+        format="JPEG",
+        quality=95,
+        optimize=True,
+    )
+
+    buffer.seek(0)
+
+    result = cloudinary.uploader.upload(
+        buffer,
+        resource_type="image",
+        format="jpg",
+    )
 
     return result["secure_url"]

@@ -1,4 +1,14 @@
-.env
+# Python
 .venv/
 __pycache__/
 *.pyc
+
+# Environment
+.env
+
+# Generated images
+backend/output/generated/
+backend/output/uploads/
+
+# Optional
+*.log

@@ -3,12 +3,19 @@ from pathlib import Path
 from backend.services.image_generation_service import (
     generate_fashion_model,
 )
+from backend.services.image_upscaling_service import (
+    upscale_image,
+)
+
+
+PROMPTS_DIR = Path("backend/prompts")
 
 
 class FashionGenerator:
     """
     Main AI Agent responsible for generating
-    fashion model images.
+    multiple fashion model images using
+    different prompt styles.
     """
 
     def generate(
@@ -17,17 +24,30 @@ class FashionGenerator:
         prompt: str,
         output_dir: Path,
         filename: str,
-    ) -> Path:
-        """
-        Complete generation workflow.
+    ) -> list[Path]:
 
-        Generates the image and returns
-        the saved image path.
-        """
+        generated_images = []
 
-        generated_image = generate_fashion_model(
-            image_path=image_path,
-            prompt=prompt,
-        )
+        prompt_files = sorted(PROMPTS_DIR.glob("*.txt"))
 
-        return generated_image
+        for prompt_file in prompt_files:
+
+            prompt_text = prompt_file.read_text(
+                encoding="utf-8"
+            )
+
+            generated_image = generate_fashion_model(
+                image_path=image_path,
+                prompt=prompt_text,
+                prompt_name=prompt_file.stem,
+            )
+
+            upscaled_image = upscale_image(
+                generated_image,
+            )
+
+            generated_images.append(
+                upscaled_image
+            )
+
+        return generated_images

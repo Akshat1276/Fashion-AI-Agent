@@ -18,6 +18,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 def generate_fashion_model(
     image_path: Path,
     prompt: str,
+    prompt_name: str,
 ) -> Path:
     """
     Generates an AI fashion model wearing the uploaded outfit.
@@ -61,7 +62,7 @@ def generate_fashion_model(
     if image_bytes is None:
         raise RuntimeError("Gemini did not return an image.")
 
-    filename = f"{uuid.uuid4()}{extension}"
+    filename = f"{prompt_name}_{uuid.uuid4()}{extension}"
 
     output_path = OUTPUT_DIR / filename
 

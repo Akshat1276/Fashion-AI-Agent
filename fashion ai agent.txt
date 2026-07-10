@@ -1,6 +1,10 @@
 fashion ai agent 
 
 variations of image
+upscaling
 captions
 hashtags
 approve- retry option with a slightly diff prompt 
+multiple image in one feed
+long lived token
+carousel posts (schedular maybe?)
