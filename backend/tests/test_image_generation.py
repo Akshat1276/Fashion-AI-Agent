@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from backend.services.image_generation_service import generate_fashion_model
+from backend.services.image_and_video_generation_service import generate_fashion_model
 
 prompt = Path(
     "backend/prompts/fashion_catalogue_prompt.txt"

@@ -40,6 +40,19 @@ const SparklesIcon = () => (
   </svg>
 )
 
+const VideoIcon = () => (
+  <svg className="icon" viewBox="0 0 24 24">
+    <polygon points="23 7 16 12 23 17 23 7" />
+    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+  </svg>
+)
+
+const CaptionIcon = () => (
+  <svg className="icon" viewBox="0 0 24 24">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+)
+
 const CloseIcon = () => (
   <svg className="icon" viewBox="0 0 24 24" style={{ width: '14px', height: '14px' }}>
     <line x1="18" y1="6" x2="6" y2="18" />
@@ -57,13 +70,30 @@ function App() {
   const [selectedFile, setSelectedFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isGeneratingVideo, setIsGeneratingVideo] = useState(false)
+  const [isGeneratingCaption, setIsGeneratingCaption] = useState(false)
   const [generatedImages, setGeneratedImages] = useState([])
+  const [generatedVideo, setGeneratedVideo] = useState(null)
+  const [caption, setCaption] = useState('')
+  const [hashtags, setHashtags] = useState('')
   const [fullscreenImage, setFullscreenImage] = useState(null)
-  const [isApproving, setIsApproving] = useState(false)
+  const [isPostingCarousel, setIsPostingCarousel] = useState(false)
+  const [isPostingReel, setIsPostingReel] = useState(false)
   const [dragActive, setDragActive] = useState(false)
-  const [status, setStatus] = useState({ message: '', type: '' }) // type: 'info' | 'success' | 'error'
+  const [status, setStatus] = useState({ message: '', type: '' })
   
   const fileInputRef = useRef(null)
+
+  // Derived: any blocking operation is in progress
+  const isBusy = isGenerating || isGeneratingVideo || isGeneratingCaption || isPostingCarousel || isPostingReel
+
+  // Build combined caption string for Instagram (caption + newlines + hashtags)
+  const getFullCaption = () => {
+    const parts = []
+    if (caption.trim()) parts.push(caption.trim())
+    if (hashtags.trim()) parts.push(hashtags.trim())
+    return parts.join('\n\n')
+  }
 
   const handleFileChange = (e) => {
     const file = e.target.files[0]
@@ -76,8 +106,11 @@ function App() {
     if (file && file.type.startsWith('image/')) {
       setSelectedFile(file)
       setPreviewUrl(URL.createObjectURL(file))
-      // Reset generated results when a new file is uploaded
+      // Reset all generated results when a new file is uploaded
       setGeneratedImages([])
+      setGeneratedVideo(null)
+      setCaption('')
+      setHashtags('')
       setStatus({ message: '', type: '' })
     } else {
       setStatus({ message: 'Unsupported file type. Please upload an image.', type: 'error' })
@@ -106,7 +139,7 @@ function App() {
   }
 
   const triggerFileInput = () => {
-    if (!isGenerating && !isApproving) {
+    if (!isBusy) {
       fileInputRef.current.click()
     }
   }
@@ -119,17 +152,17 @@ function App() {
     if (lower.includes('close_up')) return 'Close-up'
     if (lower.includes('mannequin')) return 'Mannequin'
     
-    // Fallback formatting
     const clean = filename.split('.')[0].replace(/_/g, ' ')
     return clean.charAt(0).toUpperCase() + clean.slice(1)
   }
 
-  const handleGenerate = async () => {
+  // ── Generate Images (carousel only) ──
+  const handleGenerateImages = async () => {
     if (!selectedFile) return
 
     setIsGenerating(true)
     setGeneratedImages([])
-    setStatus({ message: 'Generating professional AI fashion model...', type: 'info' })
+    setStatus({ message: 'Generating AI fashion model images...', type: 'info' })
 
     const formData = new FormData()
     formData.append('file', selectedFile)
@@ -152,33 +185,72 @@ function App() {
           proxied_url: `/images/${img.filename}`
         }))
         setGeneratedImages(proxiedImages)
-        setStatus({ message: '✨ Fashion models generated successfully!', type: 'success' })
+        setStatus({ message: '✨ Fashion images generated successfully!', type: 'success' })
       } else {
-        throw new Error(data.message || 'Generation failed.')
+        throw new Error(data.message || 'Image generation failed.')
       }
     } catch (err) {
       console.error(err)
-      setStatus({ message: `Error generating image: ${err.message}`, type: 'error' })
+      setStatus({ message: `Error generating images: ${err.message}`, type: 'error' })
     } finally {
       setIsGenerating(false)
     }
   }
 
-  const handleApproveAndPost = async () => {
-    if (generatedImages.length === 0) return
+  // ── Generate Video Reel ──
+  const handleGenerateVideo = async () => {
+    if (!selectedFile) return
 
-    setIsApproving(true)
-    setStatus({ message: 'Uploading to Cloudinary & publishing to Instagram...', type: 'info' })
+    setIsGeneratingVideo(true)
+    setGeneratedVideo(null)
+    setStatus({ message: 'Generating fashion reel video (~8s)...', type: 'info' })
 
-    const filenames = generatedImages.map(img => img.filename)
+    const formData = new FormData()
+    formData.append('file', selectedFile)
 
     try {
-      const response = await fetch('/approve-carousel', {
+      const response = await fetch('/generate-video', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ filenames }),
+        body: formData,
+      })
+
+      if (!response.ok) {
+        throw new Error(`Server returned status ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      if (data.status === 'success' && data.video) {
+        setGeneratedVideo({
+          filename: data.video.filename,
+          proxied_url: `/videos/${data.video.filename}`,
+        })
+        setStatus({ message: '🎬 Fashion reel generated successfully!', type: 'success' })
+      } else {
+        throw new Error(data.message || 'Video generation failed.')
+      }
+    } catch (err) {
+      console.error(err)
+      setStatus({ message: `Error generating video: ${err.message}`, type: 'error' })
+    } finally {
+      setIsGeneratingVideo(false)
+    }
+  }
+
+  // ── Generate Caption & Hashtags ──
+  const handleGenerateCaption = async () => {
+    if (!selectedFile) return
+
+    setIsGeneratingCaption(true)
+    setStatus({ message: 'Generating caption & hashtags...', type: 'info' })
+
+    const formData = new FormData()
+    formData.append('file', selectedFile)
+
+    try {
+      const response = await fetch('/generate-caption', {
+        method: 'POST',
+        body: formData,
       })
 
       if (!response.ok) {
@@ -188,39 +260,115 @@ function App() {
       const data = await response.json()
 
       if (data.status === 'success') {
-        setStatus({ message: '✅ Successfully posted carousel to Instagram!', type: 'success' })
+        setCaption(data.caption || '')
+        setHashtags(data.hashtags || '')
+        setStatus({ message: '📝 Caption & hashtags generated!', type: 'success' })
       } else {
-        throw new Error(data.message || 'Approval / Posting failed.')
+        throw new Error(data.message || 'Caption generation failed.')
       }
     } catch (err) {
       console.error(err)
-      setStatus({ message: `Error posting to Instagram: ${err.message}`, type: 'error' })
+      setStatus({ message: `Error generating caption: ${err.message}`, type: 'error' })
     } finally {
-      setIsApproving(false)
+      setIsGeneratingCaption(false)
     }
   }
 
-  const downloadGeneratedImage = async (imageUrl, imageName) => {
-    if (!imageUrl || !imageName) return
+  // ── Post Carousel to Instagram ──
+  const handlePostCarousel = async () => {
+    if (generatedImages.length === 0) return
+
+    setIsPostingCarousel(true)
+    setStatus({ message: 'Posting carousel to Instagram...', type: 'info' })
+
+    const filenames = generatedImages.map(img => img.filename)
 
     try {
-      setStatus({ message: 'Downloading image...', type: 'info' })
-      const response = await fetch(imageUrl)
+      const response = await fetch('/approve-carousel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filenames,
+          caption: getFullCaption(),
+        }),
+      })
+
       if (!response.ok) {
-        throw new Error(`Failed to fetch image: ${response.statusText}`)
+        throw new Error(`Server returned status ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      if (data.status === 'success') {
+        setStatus({ message: '✅ Carousel posted to Instagram!', type: 'success' })
+      } else {
+        throw new Error(data.message || 'Carousel posting failed.')
+      }
+    } catch (err) {
+      console.error(err)
+      setStatus({ message: `Error posting carousel: ${err.message}`, type: 'error' })
+    } finally {
+      setIsPostingCarousel(false)
+    }
+  }
+
+  // ── Post Reel to Instagram ──
+  const handlePostReel = async () => {
+    if (!generatedVideo) return
+
+    setIsPostingReel(true)
+    setStatus({ message: 'Posting reel to Instagram...', type: 'info' })
+
+    try {
+      const response = await fetch('/approve-reel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          video_filename: generatedVideo.filename,
+          caption: getFullCaption(),
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Server returned status ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      if (data.status === 'success') {
+        setStatus({ message: '✅ Reel posted to Instagram!', type: 'success' })
+      } else {
+        throw new Error(data.message || 'Reel posting failed.')
+      }
+    } catch (err) {
+      console.error(err)
+      setStatus({ message: `Error posting reel: ${err.message}`, type: 'error' })
+    } finally {
+      setIsPostingReel(false)
+    }
+  }
+
+  const downloadFile = async (url, name) => {
+    if (!url || !name) return
+
+    try {
+      setStatus({ message: 'Downloading...', type: 'info' })
+      const response = await fetch(url)
+      if (!response.ok) {
+        throw new Error(`Failed to fetch: ${response.statusText}`)
       }
       const blob = await response.blob()
       const blobUrl = URL.createObjectURL(blob)
 
       const link = document.createElement('a')
       link.href = blobUrl
-      link.download = imageName || 'fashion-ai-model.png'
+      link.download = name
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(blobUrl)
 
-      setStatus({ message: '✅ Image downloaded successfully', type: 'success' })
+      setStatus({ message: '✅ Downloaded successfully', type: 'success' })
     } catch (err) {
       console.error(err)
       setStatus({ message: `Download failed: ${err.message}`, type: 'error' })
@@ -230,6 +378,9 @@ function App() {
   const dismissStatus = () => {
     setStatus({ message: '', type: '' })
   }
+
+  // Whether caption section should be visible
+  const showCaptionSection = caption || hashtags || isGeneratingCaption || generatedImages.length > 0 || generatedVideo
 
   return (
     <div className="agent-card">
@@ -260,7 +411,7 @@ function App() {
               className="file-input"
               accept="image/*"
               onChange={handleFileChange}
-              disabled={isGenerating || isApproving}
+              disabled={isBusy}
             />
             
             {previewUrl ? (
@@ -268,12 +419,15 @@ function App() {
                 <img src={previewUrl} alt="Selected Outfit" className="preview-thumbnail" />
                 <button 
                   className="change-file-btn"
-                  disabled={isGenerating || isApproving}
+                  disabled={isBusy}
                   onClick={(e) => {
                     e.stopPropagation()
                     setSelectedFile(null)
                     setPreviewUrl(null)
                     setGeneratedImages([])
+                    setGeneratedVideo(null)
+                    setCaption('')
+                    setHashtags('')
                     setStatus({ message: '', type: '' })
                   }}
                 >
@@ -289,11 +443,13 @@ function App() {
             )}
           </div>
 
-          <div style={{ marginTop: '24px' }}>
+          {/* Generate Buttons Row */}
+          <div className="generate-buttons-group" style={{ marginTop: '24px', display: 'flex', gap: '12px' }}>
             <button 
               className="btn btn-primary"
-              onClick={handleGenerate}
-              disabled={!selectedFile || isGenerating || isApproving}
+              style={{ flex: 1 }}
+              onClick={handleGenerateImages}
+              disabled={!selectedFile || isBusy}
             >
               {isGenerating ? (
                 <>
@@ -302,24 +458,104 @@ function App() {
                 </>
               ) : (
                 <>
-                  <SparklesIcon /> Generate AI Model
+                  <SparklesIcon /> Generate Images
+                </>
+              )}
+            </button>
+
+            <button
+              className="btn btn-video"
+              style={{ flex: 1 }}
+              onClick={handleGenerateVideo}
+              disabled={!selectedFile || isBusy}
+            >
+              {isGeneratingVideo ? (
+                <>
+                  <div className="spinner" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <VideoIcon /> Generate Reel
                 </>
               )}
             </button>
           </div>
+
+          {/* Generate Caption Button */}
+          <div style={{ marginTop: '12px' }}>
+            <button
+              className="btn btn-caption"
+              onClick={handleGenerateCaption}
+              disabled={!selectedFile || isBusy}
+            >
+              {isGeneratingCaption ? (
+                <>
+                  <div className="spinner" />
+                  Generating Caption...
+                </>
+              ) : (
+                <>
+                  <CaptionIcon /> Generate Caption & Hashtags
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Caption & Hashtags Editor */}
+          {showCaptionSection && (
+            <div className="caption-section fade-in" style={{ marginTop: '20px' }}>
+              <h2 className="panel-title" style={{ marginBottom: '12px' }}>
+                <span>📝 Caption & Hashtags</span>
+                {(caption || hashtags) && <span className="badge">Editable</span>}
+              </h2>
+
+              <div className="caption-field">
+                <label className="caption-label">Caption</label>
+                <textarea
+                  className="caption-textarea"
+                  placeholder={isGeneratingCaption ? 'Generating...' : 'Click "Generate Caption & Hashtags" or type your own...'}
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  rows={3}
+                  disabled={isGeneratingCaption}
+                />
+              </div>
+
+              <div className="caption-field" style={{ marginTop: '12px' }}>
+                <label className="caption-label">Hashtags</label>
+                <textarea
+                  className="caption-textarea caption-hashtags"
+                  placeholder={isGeneratingCaption ? 'Generating...' : '#fashion #style ...'}
+                  value={hashtags}
+                  onChange={(e) => setHashtags(e.target.value)}
+                  rows={2}
+                  disabled={isGeneratingCaption}
+                />
+              </div>
+
+              {(caption || hashtags) && (
+                <div className="caption-preview" style={{ marginTop: '12px' }}>
+                  <label className="caption-label">Preview</label>
+                  <div className="caption-preview-text">
+                    {getFullCaption() || <span style={{ color: 'var(--text-muted)' }}>Empty — add a caption or hashtags above</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Panel: Output & Actions */}
         <div className="agent-panel">
           <h2 className="panel-title">
             <span>2. Generated Output</span>
-            {generatedImages.length > 0 && <span className="badge">Ready</span>}
+            {(generatedImages.length > 0 || generatedVideo) && <span className="badge">Ready</span>}
           </h2>
           
-          {isGenerating ? (
+          {(isGenerating || isGeneratingVideo) && generatedImages.length === 0 && !generatedVideo ? (
             <div className="generated-container">
               <div className="image-wrapper">
-                {/* Dynamic scan line effect over original outfit while generating */}
                 {previewUrl && (
                   <img 
                     src={previewUrl} 
@@ -332,65 +568,139 @@ function App() {
                 <div className="scanner-line" />
                 <div className="image-placeholder" style={{ position: 'absolute', zIndex: 10 }}>
                   <div className="spinner spinner-large" />
-                  <span style={{ color: '#c084fc', fontWeight: 600 }}>Synthesizing Fashion...</span>
+                  <span style={{ color: '#c084fc', fontWeight: 600 }}>
+                    {isGenerating ? 'Synthesizing Fashion...' : 'Creating Reel...'}
+                  </span>
                 </div>
               </div>
             </div>
-          ) : generatedImages.length > 0 ? (
+          ) : (generatedImages.length > 0 || generatedVideo) ? (
             <div className="generated-results-container">
-              <div className="generated-grid">
-                {generatedImages.map((img, index) => (
-                  <div className="generated-card fade-in" key={img.filename || index}>
+
+              {/* ── Image Grid + Post Carousel ── */}
+              {generatedImages.length > 0 && (
+                <>
+                  <div className="generated-grid">
+                    {generatedImages.map((img, index) => (
+                      <div className="generated-card fade-in" key={img.filename || index}>
+                        <div className="generated-card-header">
+                          <div className="generated-card-title">{getTitleFromFilename(img.filename)}</div>
+                        </div>
+                        <div className="generated-card-image-wrapper">
+                          <img 
+                            src={img.proxied_url} 
+                            alt={getTitleFromFilename(img.filename)} 
+                            className="generated-card-image"
+                          />
+                        </div>
+                        <div className="generated-card-actions">
+                          <button 
+                            className="btn-card-action"
+                            onClick={() => downloadFile(img.proxied_url, img.filename)}
+                            title="Download Shoot"
+                            disabled={isBusy}
+                          >
+                            <DownloadIcon /> Download
+                          </button>
+                          <button 
+                            className="btn-card-action"
+                            onClick={() => setFullscreenImage(img.proxied_url)}
+                            title="Open Fullscreen"
+                            disabled={isBusy}
+                          >
+                            <FullscreenIcon /> Fullscreen
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="action-buttons-group" style={{ marginTop: '16px' }}>
+                    <button 
+                      className="btn btn-success"
+                      onClick={handlePostCarousel}
+                      disabled={isBusy}
+                    >
+                      {isPostingCarousel ? (
+                        <>
+                          <div className="spinner" />
+                          Posting Carousel...
+                        </>
+                      ) : (
+                        <>
+                          <InstagramIcon /> Post Carousel to Instagram
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* ── Video Reel Preview + Post Reel ── */}
+              {generatedVideo && (
+                <>
+                  <div className="generated-card fade-in" style={{ marginTop: generatedImages.length > 0 ? '24px' : '0' }}>
                     <div className="generated-card-header">
-                      <div className="generated-card-title">{getTitleFromFilename(img.filename)}</div>
+                      <div className="generated-card-title">🎬 Fashion Reel</div>
                     </div>
-                    <div className="generated-card-image-wrapper">
-                      <img 
-                        src={img.proxied_url} 
-                        alt={getTitleFromFilename(img.filename)} 
-                        className="generated-card-image"
+                    <div className="generated-card-image-wrapper" style={{ background: '#0a0a0a' }}>
+                      <video
+                        controls
+                        src={generatedVideo.proxied_url}
+                        style={{
+                          width: '100%',
+                          maxHeight: '400px',
+                          borderRadius: '8px',
+                          objectFit: 'contain',
+                        }}
                       />
                     </div>
                     <div className="generated-card-actions">
-                      <button 
+                      <button
                         className="btn-card-action"
-                        onClick={() => downloadGeneratedImage(img.proxied_url, img.filename)}
-                        title="Download Shoot"
-                        disabled={isApproving}
+                        onClick={() => downloadFile(generatedVideo.proxied_url, generatedVideo.filename)}
+                        title="Download Reel"
+                        disabled={isBusy}
                       >
                         <DownloadIcon /> Download
                       </button>
-                      <button 
-                        className="btn-card-action"
-                        onClick={() => setFullscreenImage(img.proxied_url)}
-                        title="Open Fullscreen"
-                        disabled={isApproving}
-                      >
-                        <FullscreenIcon /> Fullscreen
-                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
-              
-              <div className="action-buttons-group">
-                <button 
-                  className="btn btn-success"
-                  onClick={handleApproveAndPost}
-                  disabled={isGenerating || isApproving}
-                >
-                  {isApproving ? (
-                    <>
-                      <div className="spinner" />
-                      Posting Carousel to Instagram...
-                    </>
-                  ) : (
-                    <>
-                      <InstagramIcon /> Approve & Post Carousel
-                    </>
-                  )}
-                </button>
-              </div>
+
+                  <div className="action-buttons-group" style={{ marginTop: '16px' }}>
+                    <button
+                      className="btn btn-reel"
+                      onClick={handlePostReel}
+                      disabled={isBusy}
+                    >
+                      {isPostingReel ? (
+                        <>
+                          <div className="spinner" />
+                          Posting Reel...
+                        </>
+                      ) : (
+                        <>
+                          <InstagramIcon /> Post Reel to Instagram
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* Spinner if still generating the other type */}
+              {isGenerating && (
+                <div className="inline-loading" style={{ marginTop: '16px', textAlign: 'center', color: '#c084fc' }}>
+                  <div className="spinner" style={{ display: 'inline-block', marginRight: '8px' }} />
+                  Generating images...
+                </div>
+              )}
+              {isGeneratingVideo && (
+                <div className="inline-loading" style={{ marginTop: '16px', textAlign: 'center', color: '#38bdf8' }}>
+                  <div className="spinner" style={{ display: 'inline-block', marginRight: '8px' }} />
+                  Generating reel...
+                </div>
+              )}
             </div>
           ) : (
             <div className="generated-container">

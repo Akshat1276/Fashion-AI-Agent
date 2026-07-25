@@ -317,6 +317,121 @@ body {
   filter: brightness(1.1);
 }
 
+.btn-video {
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 15px rgba(14, 165, 233, 0.25);
+}
+
+.btn-video:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(14, 165, 233, 0.45);
+  filter: brightness(1.1);
+}
+
+.btn-reel {
+  background: linear-gradient(135deg, #e11d48 0%, #be185d 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 15px rgba(225, 29, 72, 0.2);
+}
+
+.btn-reel:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(225, 29, 72, 0.4);
+  filter: brightness(1.1);
+}
+
+.btn-caption {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 15px rgba(245, 158, 11, 0.2);
+}
+
+.btn-caption:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+  filter: brightness(1.1);
+}
+
+/* Caption & Hashtags Section */
+.caption-section {
+  border-top: 1px solid var(--card-border);
+  padding-top: 20px;
+}
+
+.caption-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.caption-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.caption-textarea {
+  width: 100%;
+  background: rgba(20, 20, 30, 0.6);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.6;
+  padding: 12px 14px;
+  resize: vertical;
+  transition: var(--transition);
+  min-height: 70px;
+}
+
+.caption-textarea:focus {
+  outline: none;
+  border-color: var(--accent-purple);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+}
+
+.caption-textarea::placeholder {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.caption-textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.caption-hashtags {
+  color: #60a5fa;
+  font-size: 12.5px;
+}
+
+.caption-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.caption-preview-text {
+  background: rgba(10, 10, 15, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
 .btn-download {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--card-border);

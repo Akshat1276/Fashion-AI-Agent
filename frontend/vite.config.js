@@ -6,6 +6,14 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/generate-caption': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+      '/generate-video': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
       '/generate': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
@@ -15,6 +23,10 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/images': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+      '/videos': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
