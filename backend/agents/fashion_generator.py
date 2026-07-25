@@ -1,14 +1,18 @@
 from pathlib import Path
 
-from backend.services.image_generation_service import (
+from backend.services.image_and_video_generation_service import (
     generate_fashion_model,
+    generate_fashion_reel,
 )
 from backend.services.image_upscaling_service import (
     upscale_image,
 )
+from backend.services.caption_service import generate_caption
+from backend.services.hashtag_service import generate_hashtags
 
 
 PROMPTS_DIR = Path("backend/prompts")
+VIDEO_PROMPTS_DIR = Path("backend/prompts/video")
 
 
 class FashionGenerator:
@@ -51,3 +55,36 @@ class FashionGenerator:
             )
 
         return generated_images
+
+    def generate_video(
+        self,
+        image_path: Path,
+    ) -> Path:
+        """
+        Generates a single short fashion reel from the reference image.
+        Reads the video prompt file and calls generate_fashion_reel.
+        """
+        prompt = (
+            VIDEO_PROMPTS_DIR / "salwar_suit_reel.txt"
+        ).read_text(encoding="utf-8")
+
+        return generate_fashion_reel(
+            image_path=image_path,
+            prompt=prompt,
+        )
+
+    def generate_caption_and_hashtags(
+        self,
+        image_path: Path,
+    ) -> dict:
+        """
+        Generates an Instagram caption and hashtags by analyzing
+        the outfit image. Returns both as strings.
+        """
+        caption = generate_caption(image_path)
+        hashtags = generate_hashtags(image_path)
+
+        return {
+            "caption": caption,
+            "hashtags": hashtags,
+        }

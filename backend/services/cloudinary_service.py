@@ -45,3 +45,16 @@ def upload_image(image_path: str) -> str:
     )
 
     return result["secure_url"]
+
+
+def upload_video(video_path: str) -> str:
+    """
+    Uploads a video to Cloudinary and returns its public HTTPS URL.
+    """
+
+    result = cloudinary.uploader.upload(
+        video_path,
+        resource_type="video",
+    )
+
+    return result["secure_url"]
