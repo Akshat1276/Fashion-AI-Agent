@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from backend.agents.fashion_generator import FashionGenerator
 from backend.services.instagram_service import InstagramService
 from backend.services.cloudinary_service import upload_image, upload_video
-
+from backend.services.cloudinary_cleanup_service import cleanup_old_assets
 app = FastAPI(
     title="Fashion AI Agent",
     version="1.0.0",
@@ -281,5 +281,19 @@ async def approve_reel(request: ApproveReelRequest):
             "video_filename": request.video_filename,
             "video_url": public_video_url,
             "instagram_response": instagram_response,
+        }
+    )
+
+@app.post("/cloudinary/cleanup")
+async def cleanup_cloudinary():
+    """
+    Deletes Cloudinary assets older than 15 days.
+    """
+    result = cleanup_old_assets(days=15)
+
+    return JSONResponse(
+        {
+            "status": "success",
+            **result,
         }
     )

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 
 // Inline SVG Icons for premium appearance without adding heavy dependencies
 const UploadIcon = () => (
@@ -66,7 +66,104 @@ const FullscreenIcon = () => (
   </svg>
 )
 
+const LogoutIcon = () => (
+  <svg className="icon" viewBox="0 0 24 24" style={{ width: '14px', height: '14px' }}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+  </svg>
+)
+
+function Login({ onLogin }) {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (password === 'admin@1243') {
+      onLogin()
+    } else {
+      setError('Incorrect password.')
+    }
+  }
+
+  return (
+    <div className="agent-card login-card fade-in">
+      <header className="agent-header">
+        <h1 className="agent-title">Fashion AI Agent</h1>
+        <p className="agent-subtitle">Please enter the admin password to access the portal.</p>
+      </header>
+      
+      <form onSubmit={handleSubmit} className="login-form">
+        <div className="form-group">
+          <label className="form-label" htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            className="form-input"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              if (error) setError('')
+            }}
+            required
+            autoFocus
+          />
+        </div>
+        
+        {error && (
+          <div className="login-error fade-in">
+            <span className="error-icon">✗</span>
+            <span>{error}</span>
+          </div>
+        )}
+        
+        <button type="submit" className="btn btn-primary" style={{ marginTop: '16px' }}>
+          Login
+        </button>
+      </form>
+    </div>
+  )
+}
+
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => localStorage.getItem("isAuthenticated") === "true")
+  const [currentPath, setCurrentPath] = useState(window.location.pathname)
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  useEffect(() => {
+    if (!isAuthenticated && currentPath !== '/login') {
+      window.history.replaceState({}, '', '/login')
+      setCurrentPath('/login')
+    } else if (isAuthenticated && currentPath === '/login') {
+      window.history.replaceState({}, '', '/')
+      setCurrentPath('/')
+    }
+  }, [isAuthenticated, currentPath])
+
+  const navigate = (path) => {
+    window.history.pushState({}, '', path)
+    setCurrentPath(path)
+  }
+
+  const handleLogin = () => {
+    localStorage.setItem("isAuthenticated", "true")
+    setIsAuthenticated(true)
+    navigate('/')
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem("isAuthenticated")
+    setIsAuthenticated(false)
+    navigate('/login')
+  }
+
   const [selectedFile, setSelectedFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -79,13 +176,14 @@ function App() {
   const [fullscreenImage, setFullscreenImage] = useState(null)
   const [isPostingCarousel, setIsPostingCarousel] = useState(false)
   const [isPostingReel, setIsPostingReel] = useState(false)
+  const [isCleaningCloudinary, setIsCleaningCloudinary] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [status, setStatus] = useState({ message: '', type: '' })
   
   const fileInputRef = useRef(null)
 
   // Derived: any blocking operation is in progress
-  const isBusy = isGenerating || isGeneratingVideo || isGeneratingCaption || isPostingCarousel || isPostingReel
+  const isBusy = isGenerating || isGeneratingVideo || isGeneratingCaption || isPostingCarousel || isPostingReel || isCleaningCloudinary
 
   // Build combined caption string for Instagram (caption + newlines + hashtags)
   const getFullCaption = () => {
@@ -348,6 +446,38 @@ function App() {
     }
   }
 
+  // ── Clean Cloudinary ──
+  const handleCleanCloudinary = async () => {
+    setIsCleaningCloudinary(true)
+    setStatus({ message: 'Cleaning Cloudinary assets older than 15 days...', type: 'info' })
+
+    try {
+      const response = await fetch('/cloudinary/cleanup', {
+        method: 'POST',
+      })
+
+      if (!response.ok) {
+        throw new Error(`Server returned status ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      if (data.status === 'success') {
+        setStatus({
+          message: `✨ Cloudinary cleaned successfully! Deleted ${data.deleted_images} images and ${data.deleted_videos} videos.`,
+          type: 'success',
+        })
+      } else {
+        throw new Error(data.message || 'Cloudinary cleanup failed.')
+      }
+    } catch (err) {
+      console.error(err)
+      setStatus({ message: `Error cleaning Cloudinary: ${err.message}`, type: 'error' })
+    } finally {
+      setIsCleaningCloudinary(false)
+    }
+  }
+
   const downloadFile = async (url, name) => {
     if (!url || !name) return
 
@@ -382,8 +512,16 @@ function App() {
   // Whether caption section should be visible
   const showCaptionSection = caption || hashtags || isGeneratingCaption || generatedImages.length > 0 || generatedVideo
 
+  if (!isAuthenticated) {
+    return <Login onLogin={handleLogin} />
+  }
+
   return (
     <div className="agent-card">
+      <button className="logout-btn" onClick={handleLogout} title="Logout">
+        <LogoutIcon /> Logout
+      </button>
+
       <header className="agent-header">
         <h1 className="agent-title">Fashion AI Agent</h1>
         <p className="agent-subtitle">Transform outfit mockups into high-fidelity AI-model catalog shoots and share directly to social media.</p>
@@ -497,6 +635,26 @@ function App() {
               ) : (
                 <>
                   <CaptionIcon /> Generate Caption & Hashtags
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Clean Cloudinary Button */}
+          <div style={{ marginTop: '12px' }}>
+            <button
+              className="btn btn-cleanup"
+              onClick={handleCleanCloudinary}
+              disabled={isBusy}
+            >
+              {isCleaningCloudinary ? (
+                <>
+                  <div className="spinner" />
+                  Cleaning...
+                </>
+              ) : (
+                <>
+                  <TrashIcon /> Clean Cloudinary
                 </>
               )}
             </button>

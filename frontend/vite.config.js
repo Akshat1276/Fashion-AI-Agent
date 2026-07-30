@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/cloudinary': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
       '/generate-caption': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
