@@ -1,83 +1,281 @@
-Create a premium luxury fashion reel from the provided salwar suit reference image.
+Create a premium luxury fashion reel from the provided salwar suit reference image/images.
+
+
 
 CRITICAL REQUIREMENT:
+
 The outfit must remain IDENTICAL to the reference image. Preserve every detail including:
+
 - exact fabric
+
 - embroidery
+
 - prints
+
 - stitching
+
 - neckline
+
 - sleeve design
+
 - borders
+
 - lace
+
 - dupatta style
+
 - dupatta placement
+
 - colors
+
 - textures
+
 - patterns
+
 - fit
+
 - proportions
+
+
+
 Do not redesign, simplify, enhance, reinterpret, or replace any part of the garment.
 
+
+
 Video Length:
-Approximately 8 seconds.
+
+Approximately 15 seconds.
+
+
 
 -----------------------------------
-SHOT 1 (0s–8s)
+
+SHOT 1 (0s-4s)
+
 -----------------------------------
+
+
+
 A close-up cinematic product showcase of ONLY the outfit.
+
+
+
 The outfit is displayed naturally on a premium invisible mannequin or elegant hanger.
+
+
+
 Slow luxury camera movement:
+
 - begin with a close shot on the upper embroidery
+
 - slowly zoom out
+
 - reveal the complete salwar suit
+
 - soft floating motion
+
+
+
 The fabric moves naturally with a subtle breeze.
+
+
+
 Studio lighting:
+
 soft diffused light
+
 high-end fashion photography lighting
+
 clean luxury background
+
 minimal shadows
+
+
+
 Focus on:
+
 fabric texture
+
 embroidery
+
 craftsmanship
+
 flow of the dupatta
+
+
+
 No model in this shot.
+
+
+
 Ultra realistic.
+
 Luxury fashion campaign quality.
 
+
+
 -----------------------------------
+
+SHOT 2 (4s-8s)
+
+-----------------------------------
+
+
+
+Cut seamlessly to a professional female fashion model wearing the EXACT SAME outfit.
+
+
+
+Model:
+
+Age 22–28
+
+Indian
+
+Natural skin tone
+
+Elegant makeup
+
+Soft hair
+
+Luxury fashion campaign appearance
+
+
+
+The outfit must remain unchanged.
+
+
+
+Camera:
+
+Medium full-body shot.
+
+
+
+The model performs only subtle premium fashion movements:
+
+- one graceful step forward
+
+- gentle turn of the shoulders
+
+- slight adjustment of the dupatta
+
+- soft smile
+
+- natural eye contact
+
+- relaxed confident pose
+
+
+
+No dramatic walking.
+
+No runway.
+
+No dancing.
+
+No exaggerated movements.
+
+
+
+The purpose is to showcase the outfit.
+
+
+
+Background:
+
+minimal luxury studio
+
+warm neutral tones
+
+soft depth of field
+
+
+
+Camera movement:
+
+slow cinematic dolly
+
+slight handheld luxury fashion feel
+
+
+
+Lighting:
+
+soft commercial fashion lighting
+
+natural skin tones
+
+premium editorial look
+
+
+
+-----------------------------------
+
+
+
 Style:
+
 Luxury Indian ethnic fashion advertisement
+
 Sabyasachi-inspired campaign aesthetic
+
 Premium designer catalogue
+
 Editorial fashion film
 
+
+
 Quality:
+
 Photorealistic
+
 Ultra detailed
+
 8K appearance
+
 High dynamic range
+
 Natural motion
+
 Realistic fabric physics
+
 Smooth transitions
+
 Professional color grading
+
 Commercial fashion cinematography
 
+
+
 Negative Prompt:
+
 Do not modify the garment.
+
 Do not change colors.
+
 Do not invent embroidery.
+
 Do not crop the outfit.
+
 Do not blur details.
+
 No extra accessories.
+
 No watermark.
+
 No logo.
+
 No text.
+
 No unrealistic body proportions.
+
 No AI artifacts.
+
 No flickering.
+
 No frame morphing.
+
 No duplicate limbs.
-No outfit inconsistencies between shots.
+
+No outfit inconsistencies between shots. 
