@@ -35,29 +35,33 @@ Example output:
 """
 
 
-def generate_hashtags(image_path: Path) -> str:
+def generate_hashtags(image_path: Path | list[Path]) -> str:
     """
     Analyzes the outfit image and generates relevant Instagram hashtags.
 
     Args:
-        image_path: Path to the outfit image.
+        image_path: Path to the outfit image (or list of paths).
 
     Returns:
         A string of space-separated hashtags ready to append to a caption.
     """
-    if not image_path.exists():
-        raise FileNotFoundError(f"Image not found: {image_path}")
+    if isinstance(image_path, Path):
+        image_paths = [image_path]
+    else:
+        image_paths = image_path
 
-    uploaded_file = client.files.upload(
-        file=str(image_path),
-    )
+    uploaded_files = []
+    for path in image_paths:
+        if not path.exists():
+            raise FileNotFoundError(f"Image not found: {path}")
+        uploaded_file = client.files.upload(
+            file=str(path),
+        )
+        uploaded_files.append(uploaded_file)
 
     response = client.models.generate_content(
         model="gemini-2.5-flash",
-        contents=[
-            uploaded_file,
-            HASHTAG_PROMPT,
-        ],
+        contents=uploaded_files + [HASHTAG_PROMPT],
     )
 
     raw = response.text.strip()

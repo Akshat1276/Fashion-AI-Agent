@@ -25,7 +25,7 @@ SAMPLE_VIDEO_PATH = Path("backend/tests/sample_videos/sample_reel.mp4")
 
 
 def generate_fashion_model(
-    image_path: Path,
+    image_path: Path | list[Path],
     prompt: str,
     prompt_name: str,
 ) -> Path:
@@ -34,19 +34,32 @@ def generate_fashion_model(
     Saves the generated image and returns its path.
     """
 
-    if not image_path.exists():
-        raise FileNotFoundError(f"Image not found: {image_path}")
+    if isinstance(image_path, Path):
+        image_paths = [image_path]
+    else:
+        image_paths = image_path
 
-    uploaded_file = client.files.upload(
-        file=str(image_path),
-    )
+    uploaded_files = []
+    for path in image_paths:
+        if not path.exists():
+            raise FileNotFoundError(f"Image not found: {path}")
+        uploaded_file = client.files.upload(
+            file=str(path),
+        )
+        uploaded_files.append(uploaded_file)
+
+    if len(image_paths) > 1:
+        multi_image_instruction = (
+            "\n\nNote: The uploaded images represent the same outfit photographed from different angles and detail shots. "
+            "Combine the visual information from all images to accurately reconstruct a single outfit. "
+            "Preserve all visible details including colors, embroidery, textures, stitching, neckline, sleeves, borders, patterns, and other design elements. "
+            "Do not invent missing features or average conflicting details."
+        )
+        prompt = prompt + multi_image_instruction
 
     response = client.models.generate_content(
         model="gemini-3.1-flash-image",
-        contents=[
-            uploaded_file,
-            prompt,
-        ],
+        contents=uploaded_files + [prompt],
     )
 
     image_bytes = None
@@ -106,7 +119,7 @@ def _poll_video_operation(operation):
 
 
 def generate_fashion_reel(
-    image_path: Path,
+    image_path: Path | list[Path],
     prompt: str,
 ) -> Path:
     """
@@ -118,8 +131,13 @@ def generate_fashion_reel(
 
     In real mode, makes one Veo call for an 8-second 9:16 video.
     """
-    if not image_path.exists():
-        raise FileNotFoundError(f"Image not found: {image_path}")
+    if isinstance(image_path, list):
+        primary_image = image_path[0]
+    else:
+        primary_image = image_path
+
+    if not primary_image.exists():
+        raise FileNotFoundError(f"Image not found: {primary_image}")
 
     reel_filename = f"reel_{uuid.uuid4()}.mp4"
 
@@ -135,7 +153,7 @@ def generate_fashion_reel(
 
     # ── Real mode: single Veo call ──
     input_image = types.Image.from_file(
-        location=str(image_path),
+        location=str(primary_image),
     )
 
     operation = client.models.generate_videos(

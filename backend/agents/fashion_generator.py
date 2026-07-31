@@ -24,7 +24,7 @@ class FashionGenerator:
 
     def generate(
         self,
-        image_path: Path,
+        image_path: Path | list[Path],
         prompt: str,
         output_dir: Path,
         filename: str,
@@ -58,10 +58,10 @@ class FashionGenerator:
 
     def generate_video(
         self,
-        image_path: Path,
+        image_path: Path | list[Path],
     ) -> Path:
         """
-        Generates a single short fashion reel from the reference image.
+        Generates a single short fashion reel from the reference image(s).
         Reads the video prompt file and calls generate_fashion_reel.
         """
         prompt = (
@@ -75,11 +75,11 @@ class FashionGenerator:
 
     def generate_caption_and_hashtags(
         self,
-        image_path: Path,
+        image_path: Path | list[Path],
     ) -> dict:
         """
         Generates an Instagram caption and hashtags by analyzing
-        the outfit image. Returns both as strings.
+        the outfit image(s). Returns both as strings.
         """
         caption = generate_caption(image_path)
         hashtags = generate_hashtags(image_path)

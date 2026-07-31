@@ -11,7 +11,7 @@ from backend.services.instagram_service import InstagramService
 from backend.services.cloudinary_service import upload_image, upload_video
 from backend.services.cloudinary_cleanup_service import cleanup_old_assets
 app = FastAPI(
-    title="Fashion AI Agent",
+    title="Studio AI",
     version="1.0.0",
 )
 
@@ -43,35 +43,63 @@ class ApproveReelRequest(BaseModel):
 def health_check():
     return {
         "status": "running",
-        "service": "Fashion AI Agent",
+        "service": "Studio AI",
     }
 
 
+def validate_and_save_uploads(files: list[UploadFile]) -> list[Path]:
+    if not files or len(files) < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="At least one outfit image is required.",
+        )
+    if len(files) > 6:
+        raise HTTPException(
+            status_code=400,
+            detail="A maximum of 6 outfit images can be uploaded.",
+        )
+
+    allowed_types = {"image/jpeg", "image/png", "image/webp", "image/jpg"}
+    saved_paths = []
+
+    for file in files:
+        if file.content_type not in allowed_types:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported file type: {file.content_type}. Only JPG, PNG, and WEBP formats are supported.",
+            )
+
+        unique_name = f"{uuid.uuid4()}.png"
+        uploaded_image = UPLOAD_DIR / unique_name
+
+        with uploaded_image.open("wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        
+        saved_paths.append(uploaded_image)
+
+    return saved_paths
+
+
 @app.post("/generate")
-async def generate(file: UploadFile = File(...)):
+async def generate(files: list[UploadFile] = File(...)):
     """
-    Upload outfit image.
+    Upload outfit images.
     Generate multiple AI fashion model variations (images only).
     """
-
-    unique_name = f"{uuid.uuid4()}.png"
-
-    uploaded_image = UPLOAD_DIR / unique_name
-
-    with uploaded_image.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    saved_paths = validate_and_save_uploads(files)
+    first_unique_name = saved_paths[0].name
 
     generated_images = agent.generate(
-        image_path=uploaded_image,
+        image_path=saved_paths,
         prompt="",
         output_dir=GENERATED_DIR,
-        filename=unique_name,
+        filename=first_unique_name,
     )
 
     return JSONResponse(
         {
             "status": "success",
-            "uploaded_image": unique_name,
+            "uploaded_image": first_unique_name,
             "images": [
                 {
                     "filename": image.name,
@@ -84,21 +112,15 @@ async def generate(file: UploadFile = File(...)):
 
 
 @app.post("/generate-video")
-async def generate_video(file: UploadFile = File(...)):
+async def generate_video(files: list[UploadFile] = File(...)):
     """
-    Upload outfit image.
+    Upload outfit images.
     Generate a single ~8s fashion reel video.
     """
-
-    unique_name = f"{uuid.uuid4()}.png"
-
-    uploaded_image = UPLOAD_DIR / unique_name
-
-    with uploaded_image.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    saved_paths = validate_and_save_uploads(files)
 
     generated_video = agent.generate_video(
-        image_path=uploaded_image,
+        image_path=saved_paths,
     )
 
     return JSONResponse(
@@ -113,21 +135,15 @@ async def generate_video(file: UploadFile = File(...)):
 
 
 @app.post("/generate-caption")
-async def generate_caption(file: UploadFile = File(...)):
+async def generate_caption(files: list[UploadFile] = File(...)):
     """
-    Upload outfit image.
+    Upload outfit images.
     Generate an Instagram caption and hashtags using AI.
     """
-
-    unique_name = f"{uuid.uuid4()}.png"
-
-    uploaded_image = UPLOAD_DIR / unique_name
-
-    with uploaded_image.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    saved_paths = validate_and_save_uploads(files)
 
     result = agent.generate_caption_and_hashtags(
-        image_path=uploaded_image,
+        image_path=saved_paths,
     )
 
     return JSONResponse(

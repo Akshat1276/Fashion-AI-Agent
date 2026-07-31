@@ -88,7 +88,7 @@ function Login({ onLogin }) {
   return (
     <div className="agent-card login-card fade-in">
       <header className="agent-header">
-        <h1 className="agent-title">Fashion AI Agent</h1>
+        <h1 className="agent-title">Studio AI</h1>
         <p className="agent-subtitle">Please enter the admin password to access the portal.</p>
       </header>
       
@@ -164,8 +164,7 @@ function App() {
     navigate('/login')
   }
 
-  const [selectedFile, setSelectedFile] = useState(null)
-  const [previewUrl, setPreviewUrl] = useState(null)
+  const [uploadedFiles, setUploadedFiles] = useState([])
   const [isGenerating, setIsGenerating] = useState(false)
   const [isGeneratingVideo, setIsGeneratingVideo] = useState(false)
   const [isGeneratingCaption, setIsGeneratingCaption] = useState(false)
@@ -194,25 +193,58 @@ function App() {
   }
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      processFile(file)
+    const files = Array.from(e.target.files)
+    if (files.length > 0) {
+      processFiles(files)
     }
+    e.target.value = null
   }
 
-  const processFile = (file) => {
-    if (file && file.type.startsWith('image/')) {
-      setSelectedFile(file)
-      setPreviewUrl(URL.createObjectURL(file))
-      // Reset all generated results when a new file is uploaded
-      setGeneratedImages([])
-      setGeneratedVideo(null)
-      setCaption('')
-      setHashtags('')
-      setStatus({ message: '', type: '' })
-    } else {
-      setStatus({ message: 'Unsupported file type. Please upload an image.', type: 'error' })
+  const processFiles = (newFiles) => {
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+    const invalidFiles = newFiles.filter(f => !allowedTypes.includes(f.type))
+    if (invalidFiles.length > 0) {
+      setStatus({ message: 'Unsupported file type. Please upload JPG, PNG or WEBP.', type: 'error' })
+      return
     }
+
+    if (uploadedFiles.length + newFiles.length > 6) {
+      setStatus({ message: 'A maximum of 6 outfit images can be uploaded.', type: 'error' })
+      return
+    }
+
+    const fileObjects = newFiles.map(file => ({
+      file,
+      previewUrl: URL.createObjectURL(file)
+    }))
+
+    setUploadedFiles(prev => [...prev, ...fileObjects])
+
+    // Reset generated results when new files are added
+    setGeneratedImages([])
+    setGeneratedVideo(null)
+    setCaption('')
+    setHashtags('')
+    setStatus({ message: '', type: '' })
+  }
+
+  const removeFile = (indexToRemove) => {
+    setUploadedFiles(prev => {
+      const updated = prev.filter((item, i) => {
+        if (i === indexToRemove) {
+          URL.revokeObjectURL(item.previewUrl)
+          return false
+        }
+        return true
+      })
+      return updated
+    })
+    // Reset generated results when files are removed
+    setGeneratedImages([])
+    setGeneratedVideo(null)
+    setCaption('')
+    setHashtags('')
+    setStatus({ message: '', type: '' })
   }
 
   // Drag and Drop Handlers
@@ -231,8 +263,8 @@ function App() {
     e.stopPropagation()
     setDragActive(false)
  
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFile(e.dataTransfer.files[0])
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      processFiles(Array.from(e.dataTransfer.files))
     }
   }
 
@@ -256,14 +288,16 @@ function App() {
 
   // ── Generate Images (carousel only) ──
   const handleGenerateImages = async () => {
-    if (!selectedFile) return
+    if (uploadedFiles.length === 0) return
 
     setIsGenerating(true)
     setGeneratedImages([])
     setStatus({ message: 'Generating AI fashion model images...', type: 'info' })
 
     const formData = new FormData()
-    formData.append('file', selectedFile)
+    uploadedFiles.forEach(item => {
+      formData.append('files', item.file)
+    })
 
     try {
       const response = await fetch('/generate', {
@@ -297,14 +331,16 @@ function App() {
 
   // ── Generate Video Reel ──
   const handleGenerateVideo = async () => {
-    if (!selectedFile) return
+    if (uploadedFiles.length === 0) return
 
     setIsGeneratingVideo(true)
     setGeneratedVideo(null)
     setStatus({ message: 'Generating fashion reel video (~8s)...', type: 'info' })
 
     const formData = new FormData()
-    formData.append('file', selectedFile)
+    uploadedFiles.forEach(item => {
+      formData.append('files', item.file)
+    })
 
     try {
       const response = await fetch('/generate-video', {
@@ -337,13 +373,15 @@ function App() {
 
   // ── Generate Caption & Hashtags ──
   const handleGenerateCaption = async () => {
-    if (!selectedFile) return
+    if (uploadedFiles.length === 0) return
 
     setIsGeneratingCaption(true)
     setStatus({ message: 'Generating caption & hashtags...', type: 'info' })
 
     const formData = new FormData()
-    formData.append('file', selectedFile)
+    uploadedFiles.forEach(item => {
+      formData.append('files', item.file)
+    })
 
     try {
       const response = await fetch('/generate-caption', {
@@ -523,7 +561,7 @@ function App() {
       </button>
 
       <header className="agent-header">
-        <h1 className="agent-title">Fashion AI Agent</h1>
+        <h1 className="agent-title">Studio AI</h1>
         <p className="agent-subtitle">Transform outfit mockups into high-fidelity AI-model catalog shoots and share directly to social media.</p>
       </header>
 
@@ -532,11 +570,11 @@ function App() {
         <div className="agent-panel">
           <h2 className="panel-title">
             <span>1. Outfit Reference</span>
-            {selectedFile && <span className="badge">Selected</span>}
+            {uploadedFiles.length > 0 && <span className="badge">Selected ({uploadedFiles.length})</span>}
           </h2>
           
           <div 
-            className={`upload-container ${selectedFile ? 'has-file' : ''} ${dragActive ? 'drag-active' : ''}`}
+            className={`upload-container ${uploadedFiles.length > 0 ? 'has-file' : ''} ${dragActive ? 'drag-active' : ''}`}
             onClick={triggerFileInput}
             onDragEnter={handleDrag}
             onDragOver={handleDrag}
@@ -550,18 +588,46 @@ function App() {
               accept="image/*"
               onChange={handleFileChange}
               disabled={isBusy}
+              multiple
             />
             
-            {previewUrl ? (
-              <>
-                <img src={previewUrl} alt="Selected Outfit" className="preview-thumbnail" />
+            {uploadedFiles.length > 0 ? (
+              <div style={{ width: '100%' }} onClick={(e) => e.stopPropagation()}>
+                <div className="upload-subtext" style={{ textAlign: 'center', marginBottom: '12px' }}>
+                  Upload 1–6 images of the same outfit for the best results.
+                </div>
+                <div className="thumbnails-grid">
+                  {uploadedFiles.map((item, index) => (
+                    <div className="thumbnail-wrapper" key={index}>
+                      <img src={item.previewUrl} alt={`Outfit ${index + 1}`} className="thumbnail-image" />
+                      <button 
+                        type="button"
+                        className="thumbnail-remove-btn"
+                        onClick={() => removeFile(index)}
+                        title="Remove image"
+                        disabled={isBusy}
+                      >
+                        <CloseIcon />
+                      </button>
+                    </div>
+                  ))}
+                  {uploadedFiles.length < 6 && (
+                    <div 
+                      className="add-thumbnail-btn" 
+                      onClick={() => triggerFileInput()}
+                    >
+                      +
+                      <span style={{ fontSize: '10px', marginTop: '4px' }}>Add</span>
+                    </div>
+                  )}
+                </div>
                 <button 
                   className="change-file-btn"
+                  style={{ display: 'block', margin: '0 auto' }}
                   disabled={isBusy}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSelectedFile(null)
-                    setPreviewUrl(null)
+                  onClick={() => {
+                    uploadedFiles.forEach(item => URL.revokeObjectURL(item.previewUrl))
+                    setUploadedFiles([])
                     setGeneratedImages([])
                     setGeneratedVideo(null)
                     setCaption('')
@@ -569,14 +635,23 @@ function App() {
                     setStatus({ message: '', type: '' })
                   }}
                 >
-                  <TrashIcon /> Remove Outfit
+                  <TrashIcon /> Clear All
                 </button>
-              </>
+              </div>
             ) : (
               <>
                 <div className="upload-icon">✦</div>
-                <div className="upload-text">Choose or Drag Outfit Image</div>
-                <div className="upload-subtext">Supports PNG, JPG, WEBP</div>
+                <div className="upload-text">Upload Outfit Images</div>
+                <div className="upload-subtext" style={{ marginBottom: '8px' }}>
+                  Upload 1–6 images of the same outfit for the best results.
+                </div>
+                <div className="upload-examples-list">
+                  <span className="upload-example-badge">Front View</span>
+                  <span className="upload-example-badge">Back View</span>
+                  <span className="upload-example-badge">Side View</span>
+                  <span className="upload-example-badge">Close-up Details</span>
+                  <span className="upload-example-badge">Fabric Texture</span>
+                </div>
               </>
             )}
           </div>
@@ -587,7 +662,7 @@ function App() {
               className="btn btn-primary"
               style={{ flex: 1 }}
               onClick={handleGenerateImages}
-              disabled={!selectedFile || isBusy}
+              disabled={uploadedFiles.length === 0 || isBusy}
             >
               {isGenerating ? (
                 <>
@@ -605,7 +680,7 @@ function App() {
               className="btn btn-video"
               style={{ flex: 1 }}
               onClick={handleGenerateVideo}
-              disabled={!selectedFile || isBusy}
+              disabled={uploadedFiles.length === 0 || isBusy}
             >
               {isGeneratingVideo ? (
                 <>
@@ -625,7 +700,7 @@ function App() {
             <button
               className="btn btn-caption"
               onClick={handleGenerateCaption}
-              disabled={!selectedFile || isBusy}
+              disabled={uploadedFiles.length === 0 || isBusy}
             >
               {isGeneratingCaption ? (
                 <>
@@ -714,9 +789,9 @@ function App() {
           {(isGenerating || isGeneratingVideo) && generatedImages.length === 0 && !generatedVideo ? (
             <div className="generated-container">
               <div className="image-wrapper">
-                {previewUrl && (
+                {uploadedFiles.length > 0 && (
                   <img 
-                    src={previewUrl} 
+                    src={uploadedFiles[0].previewUrl} 
                     alt="Analyzing..." 
                     className="generated-image" 
                     style={{ opacity: 0.3, filter: 'grayscale(50%) blur(1px)' }}
