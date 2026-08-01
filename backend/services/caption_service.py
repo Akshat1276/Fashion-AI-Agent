@@ -60,7 +60,7 @@ def generate_caption(image_path: Path | list[Path]) -> str:
         uploaded_files.append(uploaded_file)
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.6-flash",
         contents=uploaded_files + [CAPTION_PROMPT],
     )
 

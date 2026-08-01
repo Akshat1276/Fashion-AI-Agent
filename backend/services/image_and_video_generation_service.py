@@ -1,5 +1,4 @@
 import os
-import shutil
 import time
 import uuid
 from pathlib import Path
@@ -17,11 +16,9 @@ client = genai.Client(
 OUTPUT_DIR = Path("backend/output/generated")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-VIDEO_GENERATION_MODE = os.getenv("VIDEO_GENERATION_MODE", "mock")
 VEO_MODEL_ID = "veo-3.1-generate-preview"
 VIDEO_POLL_INTERVAL = 10  # seconds
 VIDEO_POLL_TIMEOUT = 300  # 5 minutes max
-SAMPLE_VIDEO_PATH = Path("backend/tests/sample_videos/sample_reel.mp4")
 
 
 def generate_fashion_model(
@@ -126,10 +123,7 @@ def generate_fashion_reel(
     Generates a single ~8s vertical fashion reel from the reference outfit
     image using Gemini's video generation (Veo) model.
 
-    In mock mode (VIDEO_GENERATION_MODE=mock), copies a sample mp4 instead
-    of calling the paid API.
-
-    In real mode, makes one Veo call for an 8-second 9:16 video.
+    Makes one Veo call for an 8-second 9:16 portrait video.
     """
     if isinstance(image_path, list):
         primary_image = image_path[0]
@@ -141,17 +135,6 @@ def generate_fashion_reel(
 
     reel_filename = f"reel_{uuid.uuid4()}.mp4"
 
-    # ── Mock mode: copy sample video, skip paid API ──
-    if VIDEO_GENERATION_MODE == "mock":
-        if not SAMPLE_VIDEO_PATH.exists():
-            raise FileNotFoundError(
-                f"Sample video not found for mock mode: {SAMPLE_VIDEO_PATH}"
-            )
-        output_path = OUTPUT_DIR / reel_filename
-        shutil.copy2(SAMPLE_VIDEO_PATH, output_path)
-        return output_path
-
-    # ── Real mode: single Veo call ──
     input_image = types.Image.from_file(
         location=str(primary_image),
     )

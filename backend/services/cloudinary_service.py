@@ -55,6 +55,7 @@ def upload_video(video_path: str) -> str:
     result = cloudinary.uploader.upload(
         video_path,
         resource_type="video",
+        timeout=120,
     )
 
     return result["secure_url"]

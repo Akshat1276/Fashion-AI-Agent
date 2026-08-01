@@ -34,7 +34,7 @@ def _load_svc(env_overrides=None):
     Import (or reload) the service module with a mocked genai.Client
     so no real API key is needed.
     """
-    env = {"VIDEO_GENERATION_MODE": "mock", "GEMINI_API_KEY": "fake-key-for-tests"}
+    env = {"GEMINI_API_KEY": "fake-key-for-tests"}
     if env_overrides:
         env.update(env_overrides)
 
@@ -45,39 +45,7 @@ def _load_svc(env_overrides=None):
 
 
 # ──────────────────────────────────────────────
-#  Mock-mode tests (no API calls)
-# ──────────────────────────────────────────────
-
-class TestMockMode:
-    """Tests that run with VIDEO_GENERATION_MODE=mock."""
-
-    def test_mock_generates_mp4_in_output_dir(self):
-        """Mock mode should copy sample video to OUTPUT_DIR with reel_*.mp4 name."""
-        svc = _load_svc({"VIDEO_GENERATION_MODE": "mock"})
-
-        result = svc.generate_fashion_reel(
-            image_path=SAMPLE_IMAGE,
-            prompt="test prompt",
-        )
-
-        assert result.exists()
-        assert result.suffix == ".mp4"
-        assert result.name.startswith("reel_")
-        assert result.parent == OUTPUT_DIR
-
-    def test_mock_raises_on_missing_image(self):
-        """Should raise FileNotFoundError if reference image doesn't exist."""
-        svc = _load_svc({"VIDEO_GENERATION_MODE": "mock"})
-
-        with pytest.raises(FileNotFoundError, match="Image not found"):
-            svc.generate_fashion_reel(
-                image_path=Path("nonexistent/image.jpg"),
-                prompt="test",
-            )
-
-
-# ──────────────────────────────────────────────
-#  Real-mode tests (API mocked via unittest.mock)
+#  Veo API tests (API mocked via unittest.mock)
 # ──────────────────────────────────────────────
 
 def _make_mock_operation(success=True):
@@ -99,12 +67,12 @@ def _make_mock_operation(success=True):
     return op
 
 
-class TestRealModeWithMockedAPI:
-    """Tests real-mode code paths with the Veo API fully mocked."""
+class TestVeoWithMockedAPI:
+    """Tests real code paths with the Veo API fully mocked."""
 
-    def test_real_mode_calls_veo_once(self):
-        """Real mode should make exactly one generate_videos call."""
-        svc = _load_svc({"VIDEO_GENERATION_MODE": "real"})
+    def test_calls_veo_once(self):
+        """Should make exactly one generate_videos call."""
+        svc = _load_svc()
 
         mock_op = _make_mock_operation(success=True)
 
@@ -120,9 +88,19 @@ class TestRealModeWithMockedAPI:
             assert result.suffix == ".mp4"
             assert result.exists()
 
-    def test_real_mode_raises_on_generation_failure(self):
+    def test_raises_on_missing_image(self):
+        """Should raise FileNotFoundError if reference image doesn't exist."""
+        svc = _load_svc()
+
+        with pytest.raises(FileNotFoundError, match="Image not found"):
+            svc.generate_fashion_reel(
+                image_path=Path("nonexistent/image.jpg"),
+                prompt="test",
+            )
+
+    def test_raises_on_generation_failure(self):
         """Should raise RuntimeError when Veo operation reports failure."""
-        svc = _load_svc({"VIDEO_GENERATION_MODE": "real"})
+        svc = _load_svc()
 
         failed_op = _make_mock_operation(success=False)
 
@@ -133,9 +111,9 @@ class TestRealModeWithMockedAPI:
                     prompt="test prompt",
                 )
 
-    def test_real_mode_timeout(self):
+    def test_timeout(self):
         """Should raise RuntimeError when polling exceeds timeout."""
-        svc = _load_svc({"VIDEO_GENERATION_MODE": "real"})
+        svc = _load_svc()
 
         # Override timeout to be very short for testing
         svc.VIDEO_POLL_TIMEOUT = 0
@@ -155,7 +133,7 @@ class TestRealModeWithMockedAPI:
 
     def test_veo_config_uses_portrait_aspect_ratio(self):
         """Verify the Veo call uses 9:16 aspect ratio for Instagram Reels."""
-        svc = _load_svc({"VIDEO_GENERATION_MODE": "real"})
+        svc = _load_svc()
 
         mock_op = _make_mock_operation(success=True)
 
